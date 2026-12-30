@@ -83,7 +83,7 @@ Click the **cog** in the picker to turn features on or off, or to hide emote set
 
 ## Privacy
 
-The script collects nothing and needs no account or API key. It downloads emote lists from 7TV, BTTV and [emotes.adamcy.pl](https://emotes.adamcy.pl), and the images from 7TV, BTTV and Twitch. Your settings and recent emotes stay in Tampermonkey.
+The script collects nothing and needs no account or API key. It downloads emote lists from 7TV, BTTV and `emotes.adamcy.pl`, and the images from 7TV, BTTV and Twitch. Your settings and recent emotes stay in Tampermonkey.
 
 ## Credits
 
