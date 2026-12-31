@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.1
+- BajTube's icon now shows in Tampermonkey
+
 ## 1.6.0
 - Favorites: Ctrl+right-click an emote to pin it to the top of the picker
 - Fixed: after a search, the category buttons could jump to the wrong category

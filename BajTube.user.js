@@ -1,9 +1,10 @@
 // ==UserScript==
 // @name         BajTube
 // @namespace    https://github.com/beemilkz/BajTube
-// @version      1.6.0
+// @version      1.6.1
 // @description  Forsen's Twitch, BTTV and 7TV emotes in YouTube comments, with an emote picker and Tab autocomplete.
 // @author       beemilkz
+// @icon         https://raw.githubusercontent.com/beemilkz/BajTube/main/icon.png
 // @homepageURL  https://github.com/beemilkz/BajTube
 // @supportURL   https://github.com/beemilkz/BajTube/issues
 // @downloadURL  https://github.com/beemilkz/BajTube/raw/main/BajTube.user.js
