@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.2
+- Fixed: clicking the empty space beside the picker didn't close it
+
 ## 1.4.1
 - Tampermonkey can now update the script by itself
 

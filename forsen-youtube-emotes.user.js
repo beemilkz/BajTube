@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Forsen Emotes in YouTube Comments
 // @namespace    forsen-youtube-emotes
-// @version      1.4.1
+// @version      1.4.2
 // @description  Renders Forsen's Twitch, BTTV and 7TV emotes (plus globals) in YouTube comments, titles and descriptions, and adds an emote picker, Tab autocomplete and a live preview.
 // @author       beemilkz
 // @homepageURL  https://github.com/beemilkz/forsen-youtube-emotes
@@ -561,7 +561,7 @@
       el('h4', { textContent: 'Writing comments' }),
       toggle('autocomplete', 'Complete emote names with Tab'),
       toggle('livePreview', 'Live preview and purple highlight while typing'),
-      toggle('closeOnOutsideClick', 'Close the picker when clicking outside the comment box'),
+      toggle('closeOnOutsideClick', 'Close the picker when clicking outside of it'),
       el('h4', { textContent: 'Reading' }),
       toggle('bigEmotes', 'Bigger emotes in comments that only contain emotes'),
       toggle('videoText', 'Emotes in video titles and descriptions'),
@@ -721,6 +721,10 @@
     return picker;
   }
 
+  // YouTube's comment box spans the whole column, so the empty space around the
+  // picker is part of it. Only clicks on these parts keep the picker open.
+  const KEEP_OPEN_SELECTOR = `.fe-picker, .fe-button, .fe-suggest, .fe-live, #creation-box, ${EDITOR_SELECTOR}`;
+
   // The open pickers: comment box -> function that closes its picker.
   const openPickers = new Map();
   // Capture phase, because YouTube stops many clicks from bubbling.
@@ -729,7 +733,8 @@
     (event) => {
       if (!openPickers.size || !getSettings().closeOnOutsideClick) return;
       for (const [commentBox, close] of [...openPickers]) {
-        if (!commentBox.contains(event.target)) close();
+        const part = event.target.closest?.(KEEP_OPEN_SELECTOR);
+        if (!part || !commentBox.contains(part)) close();
       }
     },
     true
