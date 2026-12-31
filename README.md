@@ -10,11 +10,11 @@ Without the script, you see words. With it, you see the emotes.
 
 ## Why I made this
 
-I got tired of watching Forsen VODs and react videos, seeing people use his emotes in the comments, and only getting plain text. I hated not being able to see them, so I got Claude and made this.
+I got tired of watching Forsen VODs and Bugnio's videos, seeing people use his emotes in the comments, and only seeing plain text. I hated not being able to see them, so I got Claude and made this. PagMan
 
 It's for us bajs who are mainly YouTube frogs. The emote picker is there so you use more emotes too. The more bajs who have the script, the more emotes in the comments, and the better it gets for everyone.
 
-Live chat isn't supported, because it's cringe and nobody uses Forsen emotes there.
+Live chat isn't supported, because it's cringe and nobody watches YouTube streams.
 
 ## Install
 
