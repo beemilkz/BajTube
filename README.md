@@ -107,4 +107,6 @@ The script collects nothing and needs no account or API key. It downloads emote 
 
 ## Credits
 
+Made with [Claude](https://claude.com/claude-code).
+
 Emotes belong to their creators and come from Twitch, [BetterTTV](https://betterttv.com/users/2cR51FYDWrqpwaWJK/forsen) and [7TV](https://7tv.app/emote-sets/01HQEH68BR0007V5J7WCNKKMMA). This is a fan project, not made or endorsed by Forsen, Twitch, YouTube, BetterTTV or 7TV.
