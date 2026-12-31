@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         BajTube
 // @namespace    https://github.com/beemilkz/BajTube
-// @version      1.5.0
+// @version      1.5.1
 // @description  Forsen's Twitch, BTTV and 7TV emotes in YouTube comments, with an emote picker and Tab autocomplete.
 // @author       beemilkz
 // @homepageURL  https://github.com/beemilkz/BajTube
@@ -587,15 +587,15 @@
         changeSetting(key, on);
         applySettings();
       });
-    const setToggles = categories.map(({ name }) =>
-      option(name, '', !settings.disabledSets.includes(name), (on) => {
+    const setToggles = categories.map(({ name, emotes: { size } }) =>
+      option(`${name} (${size})`, '', !settings.disabledSets.includes(name), (on) => {
         const others = getSettings().disabledSets.filter((other) => other !== name);
         changeSetting('disabledSets', on ? others : [...others, name]);
       })
     );
     return [
       el('h4', { textContent: 'Emotes' }),
-      note('Turn sets on or off in the picker and Tab autocomplete.'),
+      note('Turn sets on or off in the picker and Tab autocomplete. Emotes in several sets are listed once.'),
       ...setToggles,
       el('h4', { textContent: 'Commenting' }),
       toggle('autocomplete', 'Tab autocomplete', 'Type part of an emote name, then press Tab.'),

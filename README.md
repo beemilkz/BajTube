@@ -1,4 +1,4 @@
-# BajTube
+# <img src="icon.png" alt="" width="56" align="center"> BajTube
 
 See Forsen's Twitch, BTTV and 7TV emotes in YouTube comments, and use them in your own.
 
@@ -13,6 +13,8 @@ Without the script, you see words. With it, you see the emotes.
 I got tired of watching Forsen VODs and Bugnio's videos, seeing people use his emotes in the comments, and only seeing plain text. I hated not being able to see them, so I got Claude and made this. PagMan
 
 It's for us bajs who are mainly YouTube frogs. The emote picker is there so you use more emotes too. The more bajs who have the script, the more emotes in the comments, and the better it gets for everyone.
+
+So please share it with every baj you know. Let's fill the comments on Forsen videos with emotes.
 
 Live chat isn't supported, because it's cringe and nobody watches YouTube streams.
 
@@ -46,7 +48,7 @@ Punctuation is fine, so `forsenE!` and `(forsenE)` both work. Comments with only
 
 Click the **forsenE button** next to YouTube's smiley to open it. Search or scroll, then click an emote to add it to your comment.
 
-![The emote picker](screenshots/picker.png)
+![Opening the picker, clicking forsenE, then searching for gachiBASS](screenshots/picker.gif)
 
 An emote that is in several sets is only listed once, in the first set you have turned on.
 
@@ -56,7 +58,7 @@ The emotes you used last are at the top. Right-click one to remove it, or press 
 
 Type the start of an emote and press **Tab**.
 
-![Completing forsenL with Tab](screenshots/autocomplete.png)
+![Typing forsenL and pressing Tab to go through the matches](screenshots/autocomplete.gif)
 
 | Key | What it does |
 | --- | --- |
@@ -68,7 +70,7 @@ Type the start of an emote and press **Tab**.
 
 Emote names turn purple while you type, and a box underneath shows how the comment will look.
 
-![The live preview under a comment](screenshots/live-preview.png)
+![Emotes turning purple and showing in the preview while typing](screenshots/live-preview.gif)
 
 ### Settings
 

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1
+- The settings show how many emotes are in each set again
+
 ## 1.5.0
 - The script is now called BajTube
 - The emote picker opens much faster
