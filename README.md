@@ -92,7 +92,7 @@ Click the **cog** in the picker to turn features on or off, or to hide emote set
 - **Only people with the script see the emotes.** YouTube comments are plain text, so everyone else sees the word `forsenE`.
 - **Capitals matter.** `forsenE` works, `forsene` doesn't.
 - **Some emotes are normal words**, like `Clap` or `Stare`. To stop one from showing, add it to `IGNORED_CODES` near the top of the script. An update resets that list.
-- **It's tested in Chrome on desktop.** Other browsers may work, but haven't been tested.
+- **It's tested in Chrome & Brave on desktop.** Other browsers may work, but haven't been tested.
 
 ## Something not working?
 
