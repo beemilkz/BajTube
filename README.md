@@ -8,6 +8,13 @@ Without the script, you see words. With it, you see the emotes.
 | --- | --- |
 | ![Comments showing emote names as plain words](screenshots/comments-before.png) | ![The same comments showing emotes](screenshots/comments-after.png) |
 
+Some real comments, seen with BajTube:
+
+| | |
+| --- | --- |
+| ![A comment that is only an emote, shown larger](screenshots/example-1.png) | ![A comment ending in an emote](screenshots/example-2.png) |
+| ![A longer comment ending in an emote](screenshots/example-3.png) | ![Another comment ending in an emote](screenshots/example-4.png) |
+
 ## Why I made this
 
 I got tired of watching Forsen VODs and Bugnio's videos, seeing people use his emotes in the comments, and only seeing plain text. I hated not being able to see them, so I got Claude and made this. PagMan
@@ -48,11 +55,13 @@ Punctuation is fine, so `forsenE!` and `(forsenE)` both work. Comments with only
 
 Click the **forsenE button** next to YouTube's smiley to open it. Search or scroll, then click an emote to add it to your comment.
 
-![Opening the picker, clicking forsenE, then searching for gachiBASS](screenshots/picker.gif)
+![Opening the picker, clicking forsenE, searching for gachiBASS and adding it to the favorites](screenshots/picker.gif)
 
 An emote that is in several sets is only listed once, in the first set you have turned on.
 
-The emotes you used last are at the top. Right-click one to remove it, or press **Clear** to remove them all.
+**Favorites:** hold **Ctrl** and right-click an emote to pin it to the top of the picker. Do the same again to remove it.
+
+**Recently used:** the emotes you used last come right after your favorites. Right-click one to remove it, or press **Clear** to remove them all.
 
 ### Tab autocomplete
 

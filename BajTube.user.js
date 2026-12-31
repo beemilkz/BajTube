@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         BajTube
 // @namespace    https://github.com/beemilkz/BajTube
-// @version      1.5.1
+// @version      1.6.0
 // @description  Forsen's Twitch, BTTV and 7TV emotes in YouTube comments, with an emote picker and Tab autocomplete.
 // @author       beemilkz
 // @homepageURL  https://github.com/beemilkz/BajTube
@@ -35,6 +35,7 @@
 
   const RECENT_KEY = 'recentEmotes';
   const RECENT_LIMIT = 24; // two full rows in the picker
+  const FAVORITES_KEY = 'favoriteEmotes';
 
   const SETTINGS_KEY = 'settings';
   const DEFAULT_SETTINGS = {
@@ -385,6 +386,7 @@
   const EDITOR_SELECTOR = '#contenteditable-root';
   const EDITORS_SELECTOR = `ytd-commentbox ${EDITOR_SELECTOR}`;
   const RECENT_NAME = 'Recently used';
+  const FAVORITES_NAME = 'Favorites';
   const PICKER_ICON = 'https://static-cdn.jtvnw.net/emoticons/v2/521050/default/light/2.0'; // forsenE
 
   const CSS_TEXT = `
@@ -435,20 +437,24 @@
     .fe-tabs button:hover { background: rgba(145, 70, 255, .3); }
 
     .fe-list {
-      position: relative; height: 280px; overflow-y: auto; overscroll-behavior: contain;
+      position: relative; height: 280px; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none;
       border-top: 1px solid var(--fe-line);
     }
     /* Skips the layout of categories that are scrolled out of view. */
     .fe-section { content-visibility: auto; }
     .fe-heading {
       position: sticky; top: 0; z-index: 1; padding: 8px;
-      background: var(--fe-bg); color: var(--fe-muted); font-size: 12px; font-weight: 500;
+      background: var(--fe-bg); color: var(--fe-muted); font-size: 12px; font-weight: 500; line-height: 14px;
     }
     .fe-clear { float: right; padding: 0 4px; border: 0; background: none; text-decoration: underline; }
     .fe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); padding: 0 4px 8px; }
-    .fe-emote { height: 44px; padding: 6px; border: 0; border-radius: 8px; background: none; }
+    .fe-emote { position: relative; height: 44px; padding: 6px; border: 0; border-radius: 8px; background: none; }
     .fe-emote:hover, .fe-emote:focus-visible { background: rgba(145, 70, 255, .3); }
     .fe-emote img { display: block; width: 100%; height: 32px; object-fit: contain; }
+    .fe-emote[data-favorite]::after {
+      content: '\\2605'; position: absolute; top: 1px; right: 3px;
+      color: #ffc83d; font-size: 12px; line-height: 12px; text-shadow: 0 0 2px #000, 0 0 2px #000;
+    }
     .fe-message { padding: 24px; color: var(--fe-muted); text-align: center; }
 
     .fe-preview {
@@ -568,10 +574,23 @@
     GM_setValue(RECENT_KEY, GM_getValue(RECENT_KEY, []).filter((other) => other !== code));
   }
 
-  function recentCategory() {
+  // Adds the emote to the favorites, or removes it if it already is one.
+  function toggleFavorite(code) {
+    const favorites = GM_getValue(FAVORITES_KEY, []);
+    const others = favorites.filter((other) => other !== code);
+    GM_setValue(FAVORITES_KEY, others.length < favorites.length ? others : [...others, code]);
+  }
+
+  // The user's own rows, which are shown above the emote sets.
+  function personalCategories() {
     const enabled = enabledCodes();
-    const codes = GM_getValue(RECENT_KEY, []).filter((code) => enabled.has(code));
-    return { name: RECENT_NAME, emotes: new Map(codes.map((code) => [code, emotes.get(code)])) };
+    const load = (name, key) => {
+      const codes = GM_getValue(key, []).filter((code) => enabled.has(code));
+      return { name, emotes: new Map(codes.map((code) => [code, emotes.get(code)])) };
+    };
+    return [load(FAVORITES_NAME, FAVORITES_KEY), load(RECENT_NAME, RECENT_KEY)].filter(
+      (category) => category.emotes.size
+    );
   }
 
   function createSettingsContent() {
@@ -624,7 +643,7 @@
     const list = el('div', { className: 'fe-list' });
     const previewImage = el('img', { alt: '', referrerPolicy: 'no-referrer' });
     const previewName = el('span');
-    const previewTip = el('span', { className: 'fe-tip', textContent: 'Right-click to remove' });
+    const previewTip = el('span', { className: 'fe-tip' });
     const preview = el('div', { className: 'fe-preview' }, [previewImage, previewName, previewTip]);
     const browser = el('div', {}, [tabs, list, preview]);
     const settings = el('div', { className: 'fe-settings', hidden: true });
@@ -651,19 +670,15 @@
       const title = el('span', { textContent: `${name} (${buttons.length})` });
       const heading = el('div', { className: 'fe-heading' }, [title]);
       const section = el('div', { className: 'fe-section' }, [heading, el('div', { className: 'fe-grid' }, buttons)]);
-      // The height to assume while the layout is skipped: 12 emotes in a row.
-      const height = 40 + Math.ceil(buttons.length / 12) * 44;
-      section.style.containIntrinsicSize = `auto 500px auto ${height}px`;
       const tab = el('button', { type: 'button', textContent: name });
       tab.addEventListener('click', () => {
         search.value = '';
         filter();
         list.scrollTop = section.offsetTop;
-        // In a narrow window the assumed heights are off until this is drawn.
-        requestAnimationFrame(() => (list.scrollTop = section.offsetTop));
       });
-      const result = { isRecent: name === RECENT_NAME, section, buttons, tab };
-      if (result.isRecent) addRecentControls(result, title, heading);
+      const isPersonal = name === FAVORITES_NAME || name === RECENT_NAME;
+      const result = { name, isPersonal, section, buttons, tab };
+      if (name === RECENT_NAME) addRecentControls(result, title, heading);
       return result;
     }
 
@@ -684,7 +699,7 @@
 
       section.addEventListener('contextmenu', (event) => {
         const button = event.target.closest('.fe-emote');
-        if (!button) return;
+        if (!button || event.ctrlKey) return; // Ctrl+right-click is for favorites
         event.preventDefault();
         removeRecent(button.dataset.code);
         button.remove();
@@ -695,33 +710,52 @@
       });
     }
 
+    // Sets the exact height of each category. The browser only guesses it while
+    // the layout is skipped, and the category buttons would scroll to the wrong
+    // place. It matches the CSS: 44px per row of emotes, 38px for the rest.
+    function updateHeights() {
+      const columns = Math.floor((list.clientWidth - 8) / 44);
+      const perRow = columns > 0 ? columns : 12; // 12 if it isn't on the page yet
+      for (const { section, buttons } of sections) {
+        const rows = Math.ceil(buttons.filter((button) => !button.hidden).length / perRow);
+        section.style.height = `${38 + rows * 44}px`;
+      }
+    }
+
+    new ResizeObserver(updateHeights).observe(list);
+
+    // Rebuilds the user's own rows and puts them above the emote sets.
+    function updatePersonal(names) {
+      const isOutdated = ({ name }) => names.includes(name);
+      sections.filter(isOutdated).forEach(({ section, tab }) => {
+        section.remove();
+        tab.remove();
+      });
+      const kept = sections.filter((section) => !isOutdated(section));
+      const rows = personalCategories().filter(isOutdated).map(createSection);
+      sections = [...rows, ...kept];
+      tabs.prepend(...rows.map(({ tab }) => tab));
+      list.prepend(...rows.map(({ section }) => section));
+      rows.forEach(({ section }) => (section.hidden = search.value.trim() !== ''));
+      updateHeights();
+
+      const favorites = new Set(GM_getValue(FAVORITES_KEY, []));
+      for (const button of sections.flatMap(({ buttons }) => buttons)) {
+        button.toggleAttribute('data-favorite', favorites.has(button.dataset.code));
+      }
+    }
+
     // Brings the picker up to date. The recent row is only redone here and not on
     // every click, because that would move emotes around under the mouse.
     function refresh() {
       const from = JSON.stringify([emotesVersion, getSettings().disabledSets]);
-      const others =
-        from === builtFrom
-          ? sections.filter(({ isRecent }) => !isRecent)
-          : enabledCategories().map(createSection);
-      builtFrom = from;
-
-      sections.filter(({ isRecent }) => isRecent).forEach(({ section, tab }) => {
-        section.remove();
-        tab.remove();
-      });
-      const recent = recentCategory();
-      sections = others;
-      if (recent.emotes.size) {
-        const row = createSection(recent);
-        sections = [row, ...others];
-        tabs.prepend(row.tab);
-        list.prepend(row.section);
-      }
-      // Putting back what is already there would make the browser redo it all.
-      if (!others.length || others.some(({ section }) => section.parentNode !== list)) {
+      if (from !== builtFrom) {
+        sections = enabledCategories().map(createSection);
         tabs.replaceChildren(...sections.map(({ tab }) => tab));
         list.replaceChildren(message, ...sections.map(({ section }) => section));
+        builtFrom = from;
       }
+      updatePersonal([FAVORITES_NAME, RECENT_NAME]);
       resetPreview();
       filter();
     }
@@ -735,8 +769,8 @@
     function filter() {
       const query = search.value.trim().toLowerCase();
       let found = false;
-      for (const { isRecent, section, buttons } of sections) {
-        if (isRecent) {
+      for (const { isPersonal, section, buttons } of sections) {
+        if (isPersonal) {
           section.hidden = query !== ''; // its emotes are also in the other categories
           continue;
         }
@@ -752,6 +786,7 @@
       else if (categories.length) message.textContent = 'All emote sets are turned off in the settings.';
       else message.textContent = 'Emotes are still loading. Close this and try again in a moment.';
       message.hidden = found;
+      updateHeights();
       list.scrollTop = 0;
     }
 
@@ -775,9 +810,29 @@
       previewImage.src = button.firstChild.dataset.src;
       previewImage.hidden = false;
       previewName.textContent = button.dataset.code;
-      const recent = sections.find(({ isRecent }) => isRecent);
-      previewTip.hidden = !recent?.buttons.includes(button);
+      const favoriteTip = `Ctrl+right-click: ${'favorite' in button.dataset ? 'remove favorite' : 'add favorite'}`;
+      const recent = sections.find(({ name }) => name === RECENT_NAME);
+      const isRecent = recent?.buttons.includes(button);
+      previewTip.textContent = isRecent ? `Right-click: remove · ${favoriteTip}` : favoriteTip;
+      previewTip.hidden = false;
     };
+    // A normal right-click still opens the browser's menu.
+    list.addEventListener('contextmenu', (event) => {
+      const button = event.target.closest('.fe-emote');
+      if (!button || !event.ctrlKey) return;
+      event.preventDefault();
+      const { code } = button.dataset;
+      const top = button.getBoundingClientRect().top;
+      toggleFavorite(code);
+      updatePersonal([FAVORITES_NAME]);
+      if (button.isConnected) {
+        // Keep the emotes still under the mouse when the row above them grows.
+        list.scrollTop += button.getBoundingClientRect().top - top;
+      }
+      previewTip.textContent = GM_getValue(FAVORITES_KEY, []).includes(code)
+        ? 'Added to favorites'
+        : 'Removed from favorites';
+    });
     list.addEventListener('mouseover', showPreview);
     list.addEventListener('focusin', showPreview);
     list.addEventListener('click', (event) => {
