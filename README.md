@@ -1,4 +1,4 @@
-# Forsen Emotes for YouTube
+# BajTube
 
 See Forsen's Twitch, BTTV and 7TV emotes in YouTube comments, and use them in your own.
 
@@ -8,11 +8,19 @@ Without the script, you see words. With it, you see the emotes.
 | --- | --- |
 | ![Comments showing emote names as plain words](screenshots/comments-before.png) | ![The same comments showing emotes](screenshots/comments-after.png) |
 
+## Why I made this
+
+I got tired of watching Forsen VODs and react videos, seeing people use his emotes in the comments, and only getting plain text. I hated not being able to see them, so I got Claude and made this.
+
+It's for us bajs who are mainly YouTube frogs. The emote picker is there so you use more emotes too. The more bajs who have the script, the more emotes in the comments, and the better it gets for everyone.
+
+Live chat isn't supported, because it's cringe and nobody uses Forsen emotes there.
+
 ## Install
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) in your browser.
 2. **Chrome, Edge, Brave and Opera:** open the browser's extensions page, click **Details** on Tampermonkey and turn on **Allow User Scripts**. If you don't see that option, turn on **Developer mode** on the extensions page instead. Scripts won't run without this.
-3. **[Click here to install the script](https://github.com/beemilkz/forsen-youtube-emotes/raw/main/forsen-youtube-emotes.user.js)**, then press **Install** in the Tampermonkey tab that opens.
+3. **[Click here to install the script](https://github.com/beemilkz/BajTube/raw/main/BajTube.user.js)**, then press **Install** in the Tampermonkey tab that opens.
 4. Refresh YouTube.
 
 Tampermonkey checks for new versions by itself, so you only do this once.
@@ -20,7 +28,7 @@ Tampermonkey checks for new versions by itself, so you only do this once.
 <details>
 <summary>The install link doesn't open Tampermonkey</summary>
 
-Open [forsen-youtube-emotes.user.js](forsen-youtube-emotes.user.js) and copy all of it. In Tampermonkey, choose **Create a new script**, replace everything in the editor with what you copied, and press **Ctrl+S**.
+Open [BajTube.user.js](BajTube.user.js) and copy all of it. In Tampermonkey, choose **Create a new script**, replace everything in the editor with what you copied, and press **Ctrl+S**.
 
 </details>
 
@@ -39,6 +47,8 @@ Punctuation is fine, so `forsenE!` and `(forsenE)` both work. Comments with only
 Click the **forsenE button** next to YouTube's smiley to open it. Search or scroll, then click an emote to add it to your comment.
 
 ![The emote picker](screenshots/picker.png)
+
+An emote that is in several sets is only listed once, in the first set you have turned on.
 
 The emotes you used last are at the top. Right-click one to remove it, or press **Clear** to remove them all.
 
@@ -71,15 +81,14 @@ Click the **cog** in the picker to turn features on or off, or to hide emote set
 - **Only people with the script see the emotes.** YouTube comments are plain text, so everyone else sees the word `forsenE`.
 - **Capitals matter.** `forsenE` works, `forsene` doesn't.
 - **Some emotes are normal words**, like `Clap` or `Stare`. To stop one from showing, add it to `IGNORED_CODES` near the top of the script. An update resets that list.
-- **YouTube live chat isn't supported.**
 - **It's tested in Chrome on desktop.** Other browsers may work, but haven't been tested.
 
 ## Something not working?
 
 - **No emotes at all:** check step 2 of the install, then refresh YouTube.
-- **Still nothing:** press F12, open **Console** and look for `[Forsen Emotes]`. It says how many emotes loaded and which emote site failed, if any.
+- **Still nothing:** press F12, open **Console** and look for `[BajTube]`. It says how many emotes loaded and which emote site failed, if any.
 - **A new emote is missing:** the emote list refreshes once a day.
-- **Found a bug?** [Open an issue](https://github.com/beemilkz/forsen-youtube-emotes/issues) with a link to the video and your browser.
+- **Found a bug?** [Open an issue](https://github.com/beemilkz/BajTube/issues) with a link to the video and your browser.
 
 ## Privacy
 

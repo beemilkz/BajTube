@@ -1,13 +1,13 @@
 // ==UserScript==
-// @name         Forsen Emotes in YouTube Comments
-// @namespace    forsen-youtube-emotes
-// @version      1.4.2
-// @description  Renders Forsen's Twitch, BTTV and 7TV emotes (plus globals) in YouTube comments, titles and descriptions, and adds an emote picker, Tab autocomplete and a live preview.
+// @name         BajTube
+// @namespace    https://github.com/beemilkz/BajTube
+// @version      1.5.0
+// @description  Forsen's Twitch, BTTV and 7TV emotes in YouTube comments, with an emote picker and Tab autocomplete.
 // @author       beemilkz
-// @homepageURL  https://github.com/beemilkz/forsen-youtube-emotes
-// @supportURL   https://github.com/beemilkz/forsen-youtube-emotes/issues
-// @downloadURL  https://github.com/beemilkz/forsen-youtube-emotes/raw/main/forsen-youtube-emotes.user.js
-// @updateURL    https://github.com/beemilkz/forsen-youtube-emotes/raw/main/forsen-youtube-emotes.user.js
+// @homepageURL  https://github.com/beemilkz/BajTube
+// @supportURL   https://github.com/beemilkz/BajTube/issues
+// @downloadURL  https://github.com/beemilkz/BajTube/raw/main/BajTube.user.js
+// @updateURL    https://github.com/beemilkz/BajTube/raw/main/BajTube.user.js
 // @match        https://www.youtube.com/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setValue
@@ -165,6 +165,7 @@
   let symbolCodes = []; // the few codes with symbols in them, such as ":tf:" and "D:"
   let expiresAt = 0;
   let refreshing = false;
+  let emotesVersion = 0; // goes up whenever the emotes change, so the picker knows it is outdated
 
   // `sources` maps each source name to its [code, imageUrl] pairs.
   function setEmotes(sources) {
@@ -179,14 +180,26 @@
         .sort((a, b) => a.priority - b.priority)
         .flatMap((category) => [...category.emotes])
     );
+    emotesVersion++;
     symbolCodes = [...emotes.keys()].filter((code) => /[^\p{L}\p{N}_]/u.test(code));
   }
 
   // Sets turned off in the settings still render in comments. They are only
-  // left out of the picker and autocomplete.
+  // left out of the picker and autocomplete. An emote that is in several sets is
+  // only listed in the first one that is turned on.
   function enabledCategories() {
     const { disabledSets } = getSettings();
-    return categories.filter(({ name }) => !disabledSets.includes(name));
+    const listed = new Set();
+    const result = [];
+    for (const category of categories) {
+      if (disabledSets.includes(category.name)) continue;
+      const codes = [...category.emotes.keys()].filter((code) => !listed.has(code));
+      codes.forEach((code) => listed.add(code));
+      // Use the image that comments show, which may come from another set.
+      const unique = new Map(codes.map((code) => [code, emotes.get(code)]));
+      if (unique.size) result.push({ name: category.name, emotes: unique });
+    }
+    return result;
   }
 
   const enabledCodes = () =>
@@ -213,7 +226,7 @@
         sources[name] = result.value;
       } else {
         // Keep what we had for this source and retry soon.
-        console.warn('[Forsen Emotes]', result.reason.message);
+        console.warn('[BajTube]', result.reason.message);
         sources[name] = previous[name] ?? [];
         failed = true;
       }
@@ -224,7 +237,7 @@
     setEmotes(sources);
     refreshing = false;
 
-    console.info(`[Forsen Emotes] Loaded ${emotes.size} emotes`);
+    console.info(`[BajTube] Loaded ${emotes.size} emotes`);
     document.querySelectorAll(TEXT_SELECTOR).forEach(parseText);
     document.querySelectorAll(EDITORS_SELECTOR).forEach(updateLivePreview);
   }
@@ -409,9 +422,11 @@
     .fe-cog { flex: none; width: 36px; border: 0; border-radius: 8px; background: none; font-size: 18px !important; }
     .fe-cog:hover, .fe-cog[aria-expanded="true"] { background: rgba(145, 70, 255, .3); }
     .fe-settings { max-height: 370px; padding: 0 16px 12px; overflow-y: auto; border-top: 1px solid var(--fe-line); }
-    .fe-settings h4 { margin: 12px 0 4px; color: var(--fe-muted); font-size: 12px; font-weight: 500; }
-    .fe-settings label { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
-    .fe-settings input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: #9146ff; cursor: pointer; }
+    .fe-settings h4 { margin: 14px 0 4px; font-size: 14px; font-weight: 700; }
+    .fe-note { color: var(--fe-muted); font-size: 12px; line-height: 16px; }
+    .fe-settings h4 + .fe-note { margin-bottom: 4px; }
+    .fe-settings label { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; cursor: pointer; }
+    .fe-settings input { flex: none; width: 16px; height: 16px; margin: 1px 0 0; accent-color: #9146ff; cursor: pointer; }
     .fe-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 8px; }
     .fe-tabs button {
       padding: 4px 10px; border: 1px solid var(--fe-line); border-radius: 8px;
@@ -423,6 +438,8 @@
       position: relative; height: 280px; overflow-y: auto; overscroll-behavior: contain;
       border-top: 1px solid var(--fe-line);
     }
+    /* Skips the layout of categories that are scrolled out of view. */
+    .fe-section { content-visibility: auto; }
     .fe-heading {
       position: sticky; top: 0; z-index: 1; padding: 8px;
       background: var(--fe-bg); color: var(--fe-muted); font-size: 12px; font-weight: 500;
@@ -466,6 +483,26 @@
     const node = Object.assign(document.createElement(tag), props);
     node.append(...children);
     return node;
+  }
+
+  // Loads images only once they scroll into view. The browser's own lazy loading
+  // starts far too early for this: it fetched hundreds of emotes at once.
+  function createLazyLoader(root) {
+    const load = (img) => {
+      observer.unobserve(img);
+      img.src = img.dataset.src;
+    };
+    const observer = new IntersectionObserver(
+      (entries) => entries.filter((entry) => entry.isIntersecting).forEach(({ target }) => load(target)),
+      { root, rootMargin: '100px' }
+    );
+    const createImage = (url) => {
+      const img = el('img', { alt: '', decoding: 'async', referrerPolicy: 'no-referrer' });
+      img.dataset.src = url;
+      observer.observe(img);
+      return img;
+    };
+    return { createImage, load };
   }
 
   // The comment's text up to the caret. YouTube puts each new line in its own
@@ -537,38 +574,42 @@
     return { name: RECENT_NAME, emotes: new Map(codes.map((code) => [code, emotes.get(code)])) };
   }
 
-  function createSettings() {
-    const option = (label, checked, onChange) => {
+  function createSettingsContent() {
+    const settings = getSettings();
+    const note = (text) => el('div', { className: 'fe-note', textContent: text });
+    const option = (label, noteText, checked, onChange) => {
       const input = el('input', { type: 'checkbox', checked });
       input.addEventListener('change', () => onChange(input.checked));
-      return el('label', {}, [input, label]);
+      return el('label', {}, [input, el('div', {}, noteText ? [label, note(noteText)] : [label])]);
     };
-    const settings = getSettings();
-    const toggle = (key, label) =>
-      option(label, settings[key], (on) => {
+    const toggle = (key, label, noteText) =>
+      option(label, noteText, settings[key], (on) => {
         changeSetting(key, on);
         applySettings();
       });
-    const setToggles = categories.map(({ name, emotes: { size } }) =>
-      option(`${name} (${size})`, !settings.disabledSets.includes(name), (on) => {
+    const setToggles = categories.map(({ name }) =>
+      option(name, '', !settings.disabledSets.includes(name), (on) => {
         const others = getSettings().disabledSets.filter((other) => other !== name);
         changeSetting('disabledSets', on ? others : [...others, name]);
       })
     );
-    return el('div', { className: 'fe-settings', hidden: true }, [
-      el('h4', { textContent: 'Emote sets in the picker and Tab autocomplete' }),
+    return [
+      el('h4', { textContent: 'Emotes' }),
+      note('Turn sets on or off in the picker and Tab autocomplete.'),
       ...setToggles,
-      el('h4', { textContent: 'Writing comments' }),
-      toggle('autocomplete', 'Complete emote names with Tab'),
-      toggle('livePreview', 'Live preview and purple highlight while typing'),
-      toggle('closeOnOutsideClick', 'Close the picker when clicking outside of it'),
-      el('h4', { textContent: 'Reading' }),
-      toggle('bigEmotes', 'Bigger emotes in comments that only contain emotes'),
-      toggle('videoText', 'Emotes in video titles and descriptions'),
-    ]);
+      el('h4', { textContent: 'Commenting' }),
+      toggle('autocomplete', 'Tab autocomplete', 'Type part of an emote name, then press Tab.'),
+      toggle('livePreview', 'Live preview', 'See your emotes while you type.'),
+      toggle('closeOnOutsideClick', 'Close picker on outside click'),
+      el('h4', { textContent: 'Display' }),
+      toggle('bigEmotes', 'Larger emotes in emote-only comments'),
+      toggle('videoText', 'Emotes in titles and descriptions'),
+    ];
   }
 
-  function createPicker(onPick) {
+  // There is one picker for the whole page. It is built once and then moved to
+  // whichever comment box it is opened in.
+  function createPicker({ onPick, onEscape }) {
     const search = el('input', {
       className: 'fe-search',
       type: 'text',
@@ -586,9 +627,11 @@
     const previewTip = el('span', { className: 'fe-tip', textContent: 'Right-click to remove' });
     const preview = el('div', { className: 'fe-preview' }, [previewImage, previewName, previewTip]);
     const browser = el('div', {}, [tabs, list, preview]);
-    const settings = createSettings();
+    const settings = el('div', { className: 'fe-settings', hidden: true });
     const message = el('div', { className: 'fe-message' });
+    const { createImage, load } = createLazyLoader(list);
     let sections = [];
+    let builtFrom = ''; // the emotes and settings the categories were built from
 
     function resetPreview() {
       previewImage.hidden = true;
@@ -598,21 +641,26 @@
 
     function createSection({ name, emotes: categoryEmotes }) {
       const buttons = [...categoryEmotes].map(([code, url]) => {
-        // `loading` must be set before `src`, or all images load at once.
-        const img = el('img', { loading: 'lazy', referrerPolicy: 'no-referrer', alt: code });
-        img.src = url;
-        const button = el('button', { type: 'button', className: 'fe-emote', title: code }, [img]);
+        const button = el('button', { type: 'button', className: 'fe-emote', title: code }, [
+          createImage(url),
+        ]);
+        button.setAttribute('aria-label', code);
         button.dataset.code = code;
         return button;
       });
       const title = el('span', { textContent: `${name} (${buttons.length})` });
       const heading = el('div', { className: 'fe-heading' }, [title]);
-      const section = el('div', {}, [heading, el('div', { className: 'fe-grid' }, buttons)]);
+      const section = el('div', { className: 'fe-section' }, [heading, el('div', { className: 'fe-grid' }, buttons)]);
+      // The height to assume while the layout is skipped: 12 emotes in a row.
+      const height = 40 + Math.ceil(buttons.length / 12) * 44;
+      section.style.containIntrinsicSize = `auto 500px auto ${height}px`;
       const tab = el('button', { type: 'button', textContent: name });
       tab.addEventListener('click', () => {
         search.value = '';
         filter();
         list.scrollTop = section.offsetTop;
+        // In a narrow window the assumed heights are off until this is drawn.
+        requestAnimationFrame(() => (list.scrollTop = section.offsetTop));
       });
       const result = { isRecent: name === RECENT_NAME, section, buttons, tab };
       if (result.isRecent) addRecentControls(result, title, heading);
@@ -647,16 +695,41 @@
       });
     }
 
-    // The recent row is only rebuilt when the picker opens or the settings are
-    // closed. Reordering it on every click would move emotes under the mouse.
-    function build() {
+    // Brings the picker up to date. The recent row is only redone here and not on
+    // every click, because that would move emotes around under the mouse.
+    function refresh() {
+      const from = JSON.stringify([emotesVersion, getSettings().disabledSets]);
+      const others =
+        from === builtFrom
+          ? sections.filter(({ isRecent }) => !isRecent)
+          : enabledCategories().map(createSection);
+      builtFrom = from;
+
+      sections.filter(({ isRecent }) => isRecent).forEach(({ section, tab }) => {
+        section.remove();
+        tab.remove();
+      });
       const recent = recentCategory();
-      const enabled = enabledCategories();
-      sections = (recent.emotes.size ? [recent, ...enabled] : enabled).map(createSection);
-      tabs.replaceChildren(...sections.map(({ tab }) => tab));
-      list.replaceChildren(message, ...sections.map(({ section }) => section));
+      sections = others;
+      if (recent.emotes.size) {
+        const row = createSection(recent);
+        sections = [row, ...others];
+        tabs.prepend(row.tab);
+        list.prepend(row.section);
+      }
+      // Putting back what is already there would make the browser redo it all.
+      if (!others.length || others.some(({ section }) => section.parentNode !== list)) {
+        tabs.replaceChildren(...sections.map(({ tab }) => tab));
+        list.replaceChildren(message, ...sections.map(({ section }) => section));
+      }
       resetPreview();
       filter();
+    }
+
+    // Loads the emotes that are visible right after opening.
+    function preload() {
+      const first = sections.flatMap(({ buttons }) => buttons).slice(0, 72);
+      first.forEach((button) => load(button.firstChild));
     }
 
     function filter() {
@@ -684,10 +757,11 @@
 
     function showSettings(show) {
       if (settings.hidden === !show) return;
+      if (show) settings.replaceChildren(...createSettingsContent());
       settings.hidden = !show;
       browser.hidden = show;
       cog.setAttribute('aria-expanded', String(show));
-      if (!show) build();
+      if (!show) refresh();
     }
     cog.addEventListener('click', () => showSettings(settings.hidden));
     search.addEventListener('input', () => {
@@ -698,7 +772,7 @@
     const showPreview = (event) => {
       const button = event.target.closest('.fe-emote');
       if (!button) return;
-      previewImage.src = button.firstChild.src;
+      previewImage.src = button.firstChild.dataset.src;
       previewImage.hidden = false;
       previewName.textContent = button.dataset.code;
       const recent = sections.find(({ isRecent }) => isRecent);
@@ -710,32 +784,84 @@
       const button = event.target.closest('.fe-emote');
       if (button) onPick(button.dataset.code);
     });
-    build();
+    refresh();
 
     const top = el('div', { className: 'fe-top' }, [search, cog]);
-    const picker = el('div', { className: 'fe-picker' }, [top, browser, settings]);
+    const element = el('div', { className: 'fe-picker' }, [top, browser, settings]);
     // Keep focus in the comment when clicking anything but the search box.
-    picker.addEventListener('mousedown', (event) => {
+    element.addEventListener('mousedown', (event) => {
       if (event.target !== search) event.preventDefault();
     });
+    // Stop keys typed in the picker from reaching YouTube's shortcuts.
+    element.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+      if (event.key === 'Escape') onEscape();
+    });
+
+    // Gets the picker ready to be shown again, starting from the emotes.
+    function reset() {
+      search.value = '';
+      if (settings.hidden) refresh();
+      else showSettings(false);
+    }
+    return { element, reset, preload };
+  }
+
+  let picker = null;
+  let pickerHost = null; // the { commentBox, button } it is open in
+
+  function buildPicker() {
+    picker ??= createPicker({
+      onPick: (code) => {
+        const editor = pickerHost?.commentBox.querySelector(EDITOR_SELECTOR);
+        if (!editor) return;
+        insertIntoComment(editor, code);
+        addRecent(code);
+      },
+      onEscape: () => {
+        const { button } = pickerHost;
+        closePicker();
+        button.focus();
+      },
+    });
     return picker;
+  }
+
+  function closePicker() {
+    if (!pickerHost) return;
+    picker.element.remove();
+    pickerHost.button.setAttribute('aria-expanded', 'false');
+    pickerHost = null;
+  }
+
+  function openPicker(commentBox, button) {
+    closePicker();
+    buildPicker().reset();
+    commentBox.querySelector('#footer').after(picker.element);
+    pickerHost = { commentBox, button };
+    button.setAttribute('aria-expanded', 'true');
+  }
+
+  // Builds the picker while the browser has nothing else to do, so it opens
+  // right away. This waits for a comment box, as most page visits never use one.
+  function preparePicker() {
+    const whenIdle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 500));
+    whenIdle(() => {
+      if (!picker && emotes.size) buildPicker().preload();
+    });
   }
 
   // YouTube's comment box spans the whole column, so the empty space around the
   // picker is part of it. Only clicks on these parts keep the picker open.
   const KEEP_OPEN_SELECTOR = `.fe-picker, .fe-button, .fe-suggest, .fe-live, #creation-box, ${EDITOR_SELECTOR}`;
 
-  // The open pickers: comment box -> function that closes its picker.
-  const openPickers = new Map();
   // Capture phase, because YouTube stops many clicks from bubbling.
   document.addEventListener(
     'click',
     (event) => {
-      if (!openPickers.size || !getSettings().closeOnOutsideClick) return;
-      for (const [commentBox, close] of [...openPickers]) {
-        const part = event.target.closest?.(KEEP_OPEN_SELECTOR);
-        if (!part || !commentBox.contains(part)) close();
-      }
+      if (!pickerHost || !getSettings().closeOnOutsideClick) return;
+      const part = event.target.closest?.(KEEP_OPEN_SELECTOR);
+      if (!part || !pickerHost.commentBox.contains(part)) closePicker();
     },
     true
   );
@@ -743,7 +869,7 @@
   function addPickerButton(footer) {
     if (footer.querySelector('.fe-button')) return;
     const commentBox = footer.closest('ytd-commentbox');
-    let picker = null;
+    const isOpen = () => pickerHost?.commentBox === commentBox;
 
     const button = el('button', { type: 'button', className: 'fe-button', title: 'Forsen emotes' }, [
       el('img', { src: PICKER_ICON, alt: '', referrerPolicy: 'no-referrer' }),
@@ -751,40 +877,16 @@
     button.setAttribute('aria-label', 'Forsen emotes');
     button.setAttribute('aria-expanded', 'false');
 
-    const close = () => {
-      picker?.remove();
-      picker = null;
-      openPickers.delete(commentBox);
-      button.setAttribute('aria-expanded', 'false');
-    };
-    const open = () => {
-      picker = createPicker((code) => {
-        const editor = commentBox.querySelector(EDITOR_SELECTOR);
-        if (!editor) return;
-        insertIntoComment(editor, code);
-        addRecent(code);
-      });
-      // Stop keys typed in the picker from reaching YouTube's shortcuts.
-      picker.addEventListener('keydown', (event) => {
-        event.stopPropagation();
-        if (event.key !== 'Escape') return;
-        close();
-        button.focus();
-      });
-      footer.after(picker);
-      openPickers.set(commentBox, close);
-      button.setAttribute('aria-expanded', 'true');
-    };
-
     button.addEventListener('mousedown', (event) => event.preventDefault());
-    button.addEventListener('click', () => (picker ? close() : open()));
+    button.addEventListener('click', () => (isOpen() ? closePicker() : openPicker(commentBox, button)));
     // Posting or cancelling the comment also closes the picker. This listens in
     // the capture phase because YouTube's buttons stop the click from bubbling.
-    footer.querySelector('#buttons')?.addEventListener('click', close, true);
+    footer.querySelector('#buttons')?.addEventListener('click', () => isOpen() && closePicker(), true);
 
     const emojiButton = footer.querySelector('#emoji-button');
     if (emojiButton) emojiButton.after(button);
     else footer.prepend(button);
+    preparePicker();
   }
 
   // ----------------------------------------------------------- live preview
@@ -932,15 +1034,17 @@
     }
     if (!matches.length || (matches.length === 1 && matches[0] === typed)) return false;
 
+    const list = el('div', { className: 'fe-matches' });
+    const { createImage } = createLazyLoader(list);
     const items = matches.map((code, i) => {
-      const img = el('img', { loading: 'lazy', referrerPolicy: 'no-referrer', alt: '' });
-      img.src = emotes.get(code);
+      const img = createImage(emotes.get(code));
       const item = el('button', { type: 'button', className: 'fe-match', tabIndex: -1 }, [img, code]);
       item.addEventListener('click', () => showMatch(i));
       return item;
     });
+    list.append(...items);
     const strip = el('div', { className: 'fe-suggest' }, [
-      el('div', { className: 'fe-matches' }, items),
+      list,
       el('div', { className: 'fe-hint', textContent: 'Tab: next · Shift+Tab: previous · Esc: undo' }),
     ]);
     strip.addEventListener('mousedown', (event) => event.preventDefault()); // keep the caret

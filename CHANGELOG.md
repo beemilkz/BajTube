@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+- The script is now called BajTube
+- The emote picker opens much faster
+- Each emote is listed once instead of once per set
+- Shorter, clearer settings
+
 ## 1.4.2
 - Fixed: clicking the empty space beside the picker didn't close it
 
